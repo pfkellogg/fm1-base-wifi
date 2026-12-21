@@ -364,6 +364,8 @@ app.h); the build prints what it has.
                              wifi/wifi_ap.c, wifi_ap_dhcp.c; FM1B_WIFI_AP, plat_wifi_ap_*): WPA2-PSK, up to 4 clients,
                              DHCP on 192.168.4.0/24, Link (with link) over it; WIFI_MODE_AP / WIFI_MODE_AP_MAN. With no
                              typed password, one made for the FM-1 at random and kept (plat_wifi_ap_default_key)
+  wifi_ap_digits = true      with wifi_ap: the password made for the FM-1's own network is 8 digits, easy to type on a
+                             phone or tablet (FM1B_WIFI_AP_DIGITS), instead of 12 letters and digits
   wifi_remote = true         with wifi_stack = "own": what a computer sends over USB-MIDI, over Wi-Fi too, on one UDP
                              link (FM1B_WIFI_REMOTE, device/wifi_remote.c, docs/wifi/REMOTE.md; port 5959): the screen
                              mirror (with mirror = true: mirror_wifi.c, viewers beside USB's), the app's SysEx (an app
@@ -1420,6 +1422,8 @@ def wifi_own_flags(host=False):
         f.append("-DFM1B_WIFI_AP=1")
     if CONF.get("wifi_remote"):                     # the Wi-Fi remote: mirror, the app's SysEx, MIDI (device/wifi_remote.c)
         f.append("-DFM1B_WIFI_REMOTE=1")
+    if CONF.get("wifi_ap_digits"):                  # the password made for the FM-1's own network: 8 digits (wifi/wifi_nets.h)
+        f.append("-DFM1B_WIFI_AP_DIGITS=1")
     if CONF.get("wifi_jank"):                       # MODE JANK: open frames, no keys (plat.h FM1B_WIFI_JANK)
         f.append("-DFM1B_WIFI_JANK=1")
     if CONF.get("usb_net"):                         # the USB network adapter (plat.h plat_usb_net_*)
@@ -2561,7 +2565,7 @@ def main():
             raise SystemExit("wifi_stack = \"own\" needs the own Bluetooth stack's radio: not with --no-ble")
         if CONF.get("net"):
             raise SystemExit("fm1.toml net: lwIP's sockets, not with wifi_stack = \"own\" (plat_net_udp_* instead)")
-    for key in ("link", "wifi_ap", "wifi_jank", "usb_net", "wifi_remote"):
+    for key in ("link", "wifi_ap", "wifi_jank", "usb_net", "wifi_remote", "wifi_ap_digits"):
         if CONF.get(key) and not WIFI_OWN:
             raise SystemExit(f"fm1.toml {key} = true: with wifi = true and wifi_stack = \"own\"")
     LINK = WIFI_OWN and bool(CONF.get("link"))
