@@ -1,0 +1,31 @@
+# BIG SCREEN CLASSICAL's build settings (tools/build.py)
+name = "CLASSICALWIFI"
+mirror = true                  # FM-1 Big Screen: the screen, lights and remote on a computer, tablet or TV
+id_prefix = "FM-1_437"          # package identity (its own: not BIG SCREEN CLASSICAL's)
+usb_manufacturer = "aikellogg"
+usb_product = "CLASSICAL WIFI FM-1"
+title = "BIG SCREEN CLASSICAL WI-FI"
+o2 = ["engine.c", "samples.c"]
+backup = true                  # (the resource region's transfer is the restore's)
+words = "words.tsv"
+ble = true
+companion = true
+tagline = "the best classical sounds on the FM-1: real instruments, historical tunings, concert halls"
+repo = "https://github.com/pfkellogg/fm1-classical"
+licence = "MIT"
+credits = "BIG SCREEN CLASSICAL WI-FI is built on fm1-base by Charles Vestal (MPL-2.0), with the Wi-Fi of Henri David (GPL-3.0-only OR MPL-2.0). Piano: the Salamander Grand Piano by Alexander Holm (CC-BY 3.0). Strings, violin, cello, pizzicato, harp, flute and horn: VSCO 2 Community Edition (Versilian Studios, CC0). Harpsichord, pipe organ (Simon Dalzell, Ivy Audio) and tubular bells: VCSL (Versilian Studios, CC0). Choir rendered from GeneralUser GS by S. Christian Collins."
+author = "Patrick Kellogg"
+description = "Classical music on the FM-1: a grand piano, harpsichord, pipe organ, strings, violin, cello, harp, flute, horn, choir, celesta, bells and timpani; seven historical tunings from equal to just; concert pitch from Baroque 415 to 466; rooms from a studio to a cathedral; Double, Triple and Quadruple tracking that turns one player into a section; a sustain pedal, vibrato, layers, a split, Alberti arpeggios and a metronome; eight classics to hear or to learn with the key lights; the notes on a grand staff in FM-1 Big Screen."
+tags = ["synth", "sampler", "sequencer"]
+install = "https://github.com/pfkellogg/fm1-classical"
+site = "https://aikellogg.com"
+screenshot = "docs/img/screen-playing.png"
+
+# BIG SCREEN CLASSICAL WI-FI (test release): the mirror over Wi-Fi, the FM-1 its own network; Bluetooth kept off
+ble_stack = "own"
+wifi = true
+wifi_stack = "own"
+wifi_ap = true
+toolchain = "open"
+wifi_remote = true              # the Wi-Fi remote with pairing (fm1-base#132)
+wifi_ap_digits = true           # the FM-1 network password: 8 digits, shown on the FM-1 at power-on and when PLAY is held
