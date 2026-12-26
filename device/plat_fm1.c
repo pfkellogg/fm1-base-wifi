@@ -364,7 +364,10 @@ int plat_sysex_end(void)
     return rc;
 }
 #else
-int plat_sysex_send(const uint8_t *frame, uint32_t n) { return ota_wire_send(frame, n); }
+int plat_sysex_send(const uint8_t *frame, uint32_t n)
+{   /* (the cable pulled: usb.config stays set, nobody empties the ring, and a full one held the main loop 200 ms) */
+    return usb.config && !usb.suspended ? ota_wire_send(frame, n) : -1;
+}
 #endif
 
 /* the data area and its two more windows (plat.h): read through the unencrypted XIP window (main_fm1.c

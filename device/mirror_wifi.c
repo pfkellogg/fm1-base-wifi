@@ -155,6 +155,10 @@ static void mr_net_poll(void)
     uint32_t n, d, i;
     if (!plat_wifi_addr())
         mw_r = mw_w;                                  /* the network went: nothing left to send */
+    if (mr_via_net && mw_r != mw_w)
+        mwn_pump();                                   /* what was drawn since the last pass goes now: else it waited for
+                                                       * the ring to fill or the next input report, up to 0.5 s
+                                                       * (measured: a lit key shown on a 500 ms beat) */
     /* the remote's keys and buttons held from Wi-Fi: let go once the viewers are silent 3 s (a release lost with them) */
     if (mr_via_net && !mw_usb_live() && (mr_in.keys || mr_in.btn) && plat_ms() - mw_heard > 3000u)
         mr_in_letgo();
@@ -171,7 +175,8 @@ static void mr_net_poll(void)
         mw_gen++;
         mw_r = mw_w;
     }
-    wr_p[i].view = plat_ms() | 1u;
+    wr_p[i].view = plat_ms() ? plat_ms() : 1u;      /* (never ahead of the clock: with | 1 an ask in an even ms was a
+                                                       * viewer 2^32 ms old, none, and mirror_step went off) */
     mr_via_net = 1;
     mw_okn++;
     mw_heard = plat_ms();
