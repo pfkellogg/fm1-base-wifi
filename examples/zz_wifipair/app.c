@@ -274,6 +274,7 @@ static struct {
     uint8_t redraw, help, msg_shown;
     uint32_t seen_hist, seen_snd[4], staff_t, seen_lit;
     uint32_t glo_t;                      /* GLO went down (0: not held) */
+    uint32_t play_t;                     /* PLAY went down with nothing playing (0: not held) */
     uint8_t glo_held;                    /* its hold already changed concert pitch */
     uint32_t need_until;                 /* BASIC: the "needs the Rich samples" panel, flashing until then */
     int32_t seen_pos;
@@ -405,6 +406,7 @@ static void key_note(uint32_t src, int32_t note, uint32_t vel)
     }
 }
 
+#define PLAY_TAP_MS 800u                 /* PLAY let go sooner is a tap; longer is a hold (Wi-Fi: 2 s lets a device in) */
 static uint32_t vel_avg = 90u;           /* the analog keys' recent touch */
 static void input(void)
 {
@@ -478,15 +480,8 @@ static void input(void)
             if (mode == M_PLAY) {
                 stop_piece();
                 app_say("STOPPED", PC()->name);
-            } else {
-                stop_piece();
-                if (set.piece == PIECE_IMPROV)
-                    improv_make(plat_ms());  /* a new one every time */
-                eng_play(PC()->ev, PC()->n, 0);
-                mode = M_PLAY;
-                ui.staff_t = plat_ms();      /* (the engine starts it at its next block) */
-                app_say(PC()->who, PC()->name);
-            }
+            } else                           /* a tap: the piece (on release); held: Wi-Fi's, and no music */
+                ui.play_t = plat_ms() | 1u;
             break;
         case B_REC:
             if (mode == M_LEARN) {
@@ -516,6 +511,18 @@ static void input(void)
         default:
             break;
         }
+    }
+    if (ui.play_t && !(btn >> B_PLAY & 1u)) {
+        if (plat_ms() - ui.play_t < PLAY_TAP_MS || (int32_t)(plat_ms() - ui.play_t) < 0) {
+            stop_piece();
+            if (set.piece == PIECE_IMPROV)
+                improv_make(plat_ms());      /* a new one every time */
+            eng_play(PC()->ev, PC()->n, 0);
+            mode = M_PLAY;
+            ui.staff_t = plat_ms();          /* (the engine starts it at its next block) */
+            app_say(PC()->who, PC()->name);
+        }
+        ui.play_t = 0;
     }
     if (ui.glo_t) {
         if (btn >> B_GLO & 1u) {
@@ -794,7 +801,7 @@ static void draw_need_rich(void)
 
 static void draw_staff(void)
 {
-    uint32_t snd[4], k;
+    uint32_t k;
     if (plat_ms() < ui.need_until) {
         draw_need_rich();
         return;
@@ -826,10 +833,7 @@ static void draw_staff(void)
         if (!hist_n)
             cv_text(60, 50, &FONT_XS, "play: your notes appear here", C_PAST);
     }
-    eng_sounding(snd);
-    for (k = 0; k < 4u; k++)
-        ui.seen_snd[k] = snd[k];
-    ui.seen_hist = hist_seq;
+    ui.seen_hist = hist_seq;             /* (not seen_snd: that is draw_keys', or a key's light could be missed) */
     cv_blit(0, ST_Y);
 }
 
@@ -842,7 +846,7 @@ static void draw_keys(void)
     cv_begin(240, 28, C_NIGHT);
     for (w = 0; w < 16u; w++) {
         int32_t note = 53 + WHITE[w] + 12 * set.oct;
-        int on = (snd[(uint32_t)note >> 5] >> ((uint32_t)note & 31u)) & 1u;
+        int on = ((snd[(uint32_t)note >> 5] >> ((uint32_t)note & 31u)) | ui.keys >> WHITE[w]) & 1u;   /* (a key down: at once) */
         cv_rect((int32_t)w * 15, 1, 14, 26, (lit >> WHITE[w] & 1u) ? C_WANT : on ? C_GOLD : C_CREAM);
     }
     for (k = 0, w = 0; k < NKEYS; k++) {
@@ -852,7 +856,7 @@ static void draw_keys(void)
             w++;
             continue;
         }
-        on = (snd[(uint32_t)note >> 5] >> ((uint32_t)note & 31u)) & 1u;
+        on = ((snd[(uint32_t)note >> 5] >> ((uint32_t)note & 31u)) | ui.keys >> k) & 1u;
         cv_rect((int32_t)w * 15 - 5, 1, 9, 15, (lit >> k & 1u) ? C_WANT : on ? C_GOLD : RGB(30, 26, 26));
     }
     ui.seen_lit = lit;
@@ -902,7 +906,7 @@ static void draw_help(void)
 {
     static const char *const H[2][13] = {
         {"KEYS  play: soft to loud", "OCT- OCT+  the octave", "PRESETS  the instrument (21)",
-         "ALGO  the tuning (7)", "SELECT  the piece (8)", "PLAY  the FM-1 plays it",
+         "ALGO  the tuning (7)", "SELECT  the piece (8)", "PLAY  tap: it plays, hold: WI-FI",
          "REC  LEARN it: play the lit keys", "K1 room amount  K2 the room", "K3 tone  K4 tempo",
          "FX  solo/double/triple/quad", "ENV  the sustain pedal", "LFO  vibrato", "HOME  more..."},
         {"EDIT  a layer under every note", "SEL  the split: a bass below C4", "ARP  Alberti / arpeggio / harp",
@@ -1000,24 +1004,25 @@ static void app_frame_real(void)
             ui.redraw |= R_STAFF;
         }
     }
-    if (ui.redraw & R_HEAD)
-        draw_head();
     if (ui.help) {
         if (ui.redraw & (R_INFO | R_STAFF | R_KEYS | R_FOOT))
             draw_help();
     } else {
-        if (ui.redraw & R_INFO)
-            draw_info();
-        if (ui.redraw & R_STAFF)
-            draw_staff();
-        if (ui.redraw & R_KEYS) {
+        if (ui.redraw & R_KEYS) {        /* first: the lit keys keep up with the player (and with FM-1 Big Screen's own
+                                          * keys, over Wi-Fi), the big staff's rows go out behind them */
             draw_keys();
             for (k = 0; k < 4u; k++)
                 ui.seen_snd[k] = snd[k];
         }
+        if (ui.redraw & R_INFO)
+            draw_info();
+        if (ui.redraw & R_STAFF)
+            draw_staff();
         if (ui.redraw & R_FOOT)
             draw_foot();
     }
+    if (ui.redraw & R_HEAD)
+        draw_head();
     ui.redraw = 0;
 }
 

@@ -71,7 +71,7 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 int eng_out(uint32_t *pkt);              /* BIG SCREEN: the next USB-MIDI packet to send (main loop); 0 none */
 
 /* for the screen */
-void eng_sounding(uint32_t out[4]);      /* the notes sounding now: bit n of 128 */
+void eng_sounding(uint32_t out[4]);      /* the notes held now (not their tails): bit n of 128 */
 uint32_t eng_level(void);                /* 0 .. 255 */
 uint32_t eng_voices(void);
 int eng_have_res(void);

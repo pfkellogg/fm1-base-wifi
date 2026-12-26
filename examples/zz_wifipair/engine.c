@@ -824,7 +824,7 @@ PLAT_RAM_CODE void eng_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 break;
             }
         }
-        if (v->on && (v->held || v->env > 0.02f) && v->note >= 0 && v->note < 128)
+        if (v->on && v->held && v->note >= 0 && v->note < 128)   /* (the key, not the sound's tail: its light goes out as it is let go) */
             bits[(uint32_t)v->note >> 5] |= 1u << ((uint32_t)v->note & 31u);
     }
     snd_bits[0] = bits[0]; snd_bits[1] = bits[1]; snd_bits[2] = bits[2]; snd_bits[3] = bits[3];

@@ -27,4 +27,5 @@ wifi_stack = "own"
 wifi_ap = true
 wifi_remote = true
 wifi_ap_digits = true
+wifi_ap_power_save = 8
 toolchain = "open"
